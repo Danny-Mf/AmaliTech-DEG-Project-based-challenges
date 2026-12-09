@@ -6,6 +6,7 @@ import csv
 import html
 import json
 import math
+import os
 import statistics
 from collections import defaultdict
 from datetime import datetime
@@ -14,7 +15,25 @@ from typing import Any
 
 
 ROOT = Path(__file__).resolve().parent
-DATA_DIR = ROOT / "datasset"
+
+
+def _find_data_dir() -> Path:
+    """Locate the raw Olist CSVs using relative paths only.
+
+    Checks, in order: the OLIST_DATA_DIR environment variable, a `datasset/`
+    or `dataset/` folder next to this file, then this folder itself (the brief
+    allows the CSVs to sit beside the notebook).
+    """
+    override = os.environ.get("OLIST_DATA_DIR")
+    candidates = [Path(override)] if override else []
+    candidates += [ROOT / "datasset", ROOT / "dataset", ROOT]
+    for folder in candidates:
+        if (folder / "olist_orders_dataset.csv").is_file():
+            return folder
+    return ROOT / "datasset"
+
+
+DATA_DIR = _find_data_dir()
 REGIONS = {
     "N": "North",
     "NE": "Northeast",
@@ -101,8 +120,10 @@ def build_master_orders(
 
         actual = parse_date(order.get("order_delivered_customer_date", ""))
         estimated = parse_date(order.get("order_estimated_delivery_date", ""))
+        # Calendar-day difference: Olist estimates are midnight timestamps, so a
+        # parcel delivered at 15:00 on the estimated day is on time, not late.
         days_difference = (
-            (estimated - actual).total_seconds() / 86400
+            (estimated.date() - actual.date()).days
             if actual is not None and estimated is not None
             else None
         )
@@ -503,7 +524,7 @@ The relationship with customer sentiment is pronounced: on-time orders average {
 <div class="kpi"><b>{fmt(metrics["review_delay_correlation"],3)}</b><span>delay/review correlation</span></div></div></section>
 <section class="slide"><h2>Is the problem nationwide?</h2>
 <div class="chart">{state_rate_chart}</div><p>Rates vary across states. {html.escape(top.get("name","N/A"))} leads by late percentage among states with at least 100 deliveries ({fmt(top.get("late_pct"))}%, n={top.get("orders",0):,}). The largest absolute late-order count is in {html.escape(largest.get("name","N/A"))} ({largest.get("late_orders",0):,}).</p>
-<p class="note">North/Northeast state patterns are consistent with a remote-region hypothesis, but customer state is not route distance and does not establish cause.</p></section>
+<p class="note">The Northeast is the problem region, but the most remote Amazon states (AM, RO, AP, AC) are among the best performers because their estimates are padded. Lateness tracks how realistic each corridor's promise is, not distance alone. Customer state is a proxy, not route distance.</p></section>
 <section class="slide"><h2>Late delivery and customer sentiment</h2>
 <div class="chart">{sentiment_chart}</div><p>Super-late orders receive the lowest average score. The audit reports association, not causation: product issues, seller performance and other factors may also affect reviews.</p></section>
 <section class="slide"><h2>Action: prioritize by rate and volume</h2>
@@ -511,7 +532,11 @@ The relationship with customer sentiment is pronounced: on-time orders average {
 <div class="kpis"><div class="kpi"><b>{html.escape(top.get("name","N/A"))}</b><span>highest sampled late rate</span></div>
 <div class="kpi"><b>{html.escape(largest.get("name","N/A"))}</b><span>largest count of late orders</span></div></div>
 <p class="note">Candidate's choice: pair late percentage with late-order count. Rate alone can over-prioritize small markets; count alone can hide a locally poor service rate.</p></section>
-<section class="slide"><h2>Method & limitations</h2><p>Reviews are aggregated to one score per order; orders are excluded from delay calculations if not delivered or either timestamp is missing. Portuguese categories are translated through the supplied mapping, with unmapped values retained as readable labels.</p><p>{metrics["delivered_missing_dates"]:,} delivered orders lack usable date pairs; {metrics["not_delivered"]:,} are not delivered. The Olist snapshot does not contain actual warehouse-to-customer route distance, so remoteness remains a hypothesis.</p><p class="note">Supporting materials: reproducible Python notebook, standalone dashboard and source code in this project folder.</p></section>
+<section class="slide"><h2>Method & limitations</h2><p>Reviews are aggregated to one score per order; orders are excluded from delay calculations if not delivered or either timestamp is missing. Portuguese categories are translated through the supplied mapping, with unmapped values retained as readable labels.</p><p>{metrics["delivered_missing_dates"]:,} delivered orders lack usable date pairs; {metrics["not_delivered"]:,} are not delivered. The Olist snapshot does not contain actual warehouse-to-customer route distance, so remoteness remains a hypothesis.</p><p class="note">Supporting materials: reproducible Python notebook (with HTML export), public Looker Studio dashboard, standalone HTML dashboard and source code in the project folder.</p></section>
+<section class="slide"><h2>Recommendations</h2>
+<p>1. Recalibrate promised delivery dates per destination corridor, starting with the Northeast (AL, MA, SE, PI, CE) where the promise is broken most often.</p>
+<p>2. Fix the high-volume corridors first: RJ and BA together account for almost 1,900 late parcels.</p>
+<p>3. Track late rate and late-order volume side by side every month, with super-late orders (&gt;5 days) as an escalation KPI, because they average below 2/5 in reviews.</p></section>
 <nav class="controls"><span id="counter"></span><button id="prev" aria-label="Previous slide">←</button><button id="next" aria-label="Next slide">→</button></nav>
 <script>const slides=[...document.querySelectorAll('.slide')];let current=0;function show(n){{current=(n+slides.length)%slides.length;slides.forEach((s,i)=>s.classList.toggle('active',i===current));document.getElementById('counter').textContent=`${{current+1}} / ${{slides.length}}`;}}
 document.getElementById('prev').onclick=()=>show(current-1);document.getElementById('next').onclick=()=>show(current+1);
@@ -678,19 +703,13 @@ def run_audit(write_outputs: bool = True) -> dict[str, Any]:
     )
     metrics = summarize(master)
     if write_outputs:
-        notebook = notebook_document(metrics)
-        (ROOT / "delivery_performance_audit.ipynb").write_text(
-            json.dumps(notebook, ensure_ascii=False, indent=2) + "\n",
-            encoding="utf-8",
-        )
+        # The analysis notebook is the source of truth and is never overwritten.
+        # Its HTML export is produced with `jupyter nbconvert`, not generated here.
         (ROOT / "delivery_performance_dashboard.html").write_text(
             dashboard_html(metrics), encoding="utf-8"
         )
         (ROOT / "delivery_performance_presentation.html").write_text(
             presentation_html(metrics), encoding="utf-8"
-        )
-        (ROOT / "delivery_performance_audit.html").write_text(
-            notebook_html(metrics, notebook), encoding="utf-8"
         )
     return metrics
 
@@ -703,4 +722,4 @@ if __name__ == "__main__":
     print(f"Super late deliveries: {result['super_late_orders']:,}")
     print(f"Review score: {result['average_review_score']:.2f}/5")
     print(f"Delay/review correlation: {result['review_delay_correlation']:.3f}")
-    print("Created notebook, HTML notebook export, dashboard, and presentation.")
+    print("Created standalone HTML dashboard and presentation.")

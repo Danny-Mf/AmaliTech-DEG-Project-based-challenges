@@ -1,3 +1,49 @@
+# The "Last Mile" Logistics Auditor — Submission
+
+## A. Executive Summary
+
+Of 96,470 delivered Olist orders, **6.8% arrived after the promised date** (6,534 late, 3,764 of them more than 5 days late), but the problem is **regional rather than nationwide**: the Northeast runs at **12.7% late, about double the 6.2% of the rest of Brazil**, led by Alagoas (21.4%), Maranhão (17.4%) and Sergipe (15.2%). Remoteness alone does not explain it: the most remote Amazon states (AM, RO, AP, AC) are under 4% late because their estimates are generously padded, so lateness follows **how realistic each corridor's promised date is**. Broken promises clearly hurt sentiment: average review scores are about **4.3/5 for on-time orders, 3.0 for 1–5 days late and 1.7 for super-late orders** (78% of super-late reviews are 1–2 stars). Veridi should recalibrate promised dates per destination corridor, starting with the Northeast and the high-volume RJ/BA corridors, and track late rate together with late volume.
+
+## B. Project Links
+
+| Deliverable | Link |
+|---|---|
+| **Notebook (Google Colab)** | [Open in Colab](https://colab.research.google.com/github/Danny-Mf/AmaliTech-DEG-Project-based-challenges/blob/main/data-engineering/Logistics-auditor/delivery_performance_audit.ipynb) · [`delivery_performance_audit.ipynb`](delivery_performance_audit.ipynb) |
+| **Notebook export (HTML)** | [`delivery_performance_audit.html`](delivery_performance_audit.html) (all code, outputs and charts) |
+| **Dashboard (Looker Studio, public)** | [Veridi Logistics – Last Mile Performance Dashboard](https://datastudio.google.com/reporting/9dd5a91d-4174-492a-b12a-cb1a15d92f39) |
+| **Presentation (PDF)** | [`Last_Mile_Delivery_Audit_Presentation.pdf`](Last_Mile_Delivery_Audit_Presentation.pdf) |
+| Supporting code | [`logistics_audit.py`](logistics_audit.py) (standard-library pipeline) · [`test_logistics_audit.py`](test_logistics_audit.py) (unit tests) |
+| Dashboard data | [`dashboard_data/`](dashboard_data/) (aggregated CSVs exported by the notebook and loaded into Looker Studio) |
+
+## C. Technical Explanation
+
+### Data cleaning and modelling
+
+- **Joins without duplication (Story 1):** `orders` is the central table (99,441 unique `order_id`s). Reviews are de-duplicated on `review_id` and aggregated to **one row per order** (mean score, review count) before joining on `order_id`; customers are joined on `customer_id` with pandas `validate="many_to_one"`. An assertion confirms the master table still has exactly 99,441 rows. Product categories are reduced to one row per order-category pair so items never multiply orders.
+- **Delay calculation (Story 2):** `Days_Difference = order_estimated_delivery_date − order_delivered_customer_date`, measured in **calendar days**. Olist's estimates are midnight timestamps, so a parcel delivered at 15:00 on the promised day counts as on time rather than "0.6 days late". `delay_days = −Days_Difference`; statuses are **On Time** (≤ 0), **Late** (1–5 days) and **Super Late** (> 5 days).
+- **Missing values:** 2,963 orders that never reached `delivered` (shipped, canceled, unavailable, invoiced, processing…) are flagged **Not Delivered**, and 8 delivered orders without a delivery timestamp are flagged **Missing Delivery Date**. Both groups are excluded from every delay rate. Delivered orders without a review are excluded only from the sentiment metrics.
+- **Translation (Bonus):** Portuguese categories are mapped with `product_category_name_translation.csv`. The two categories missing from that file are mapped manually, and products with no category are labelled *Unknown*.
+- **Validation:** the pandas notebook and the independent, unit-tested `logistics_audit.py` module produce identical delivery totals (96,470 analysed / 6,534 late / 3,764 super late). This is checked in the notebook.
+- **Reproducibility:** all paths are relative. The CSVs go in `datasset/` or `dataset/` next to the notebook, or beside it. In Colab, the first cell mounts Google Drive only if the files are not already present. The raw dataset is **not** committed (see `.gitignore`).
+
+### Candidate's Choice: rate-vs-volume state prioritisation
+
+I added a **two-axis triage of every state**: late-delivery rate (service quality) against number of late orders (customer impact), split at the national late rate and the median late volume. It appears as a quadrant chart in the notebook and as a colour-coded prioritisation table in the dashboard.
+
+**Why it matters to the business:** ranking states by late *percentage* alone pushes tiny markets such as Alagoas (397 orders) to the top, while ranking by late *count* alone mostly reflects population, with São Paulo first at 1,820 late orders despite a below-average 4.5% rate. The quadrant separates three different actions:
+
+- **Fix first** (high rate and high volume: RJ, BA, CE, MA, ES, PE, PA, SC): the biggest improvement in reviews per intervention.
+- **Process fix** (high rate, low volume: AL, SE, PI, PB, MS): small markets where the promised date or carrier corridor is clearly broken.
+- **Scale watch** (low rate, high volume: SP, MG, RS, PR): good service where even a small slip affects many customers.
+
+This turns "where is it worst?" into "where should operations start?", which is the decision the CEO actually needs to make.
+
+### Limitations
+
+Customer state is a proxy for distance, since route distances are not in the dataset. The delay–review relationship (Pearson ≈ −0.27, concentrated in late orders) is an association, not proof of causation.
+
+---
+
 # Project Brief: The "Last Mile" Logistics Auditor
 
 **Client:** Veridi Logistics (Global E-Commerce Aggregator)
