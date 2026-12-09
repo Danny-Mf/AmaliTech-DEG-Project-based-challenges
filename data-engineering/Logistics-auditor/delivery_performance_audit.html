@@ -1,0 +1,42 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Logistics Auditor Notebook Export</title><style>
+body{max-width:1020px;margin:30px auto;padding:0 20px;color:#18253d;background:#f7f9fc;font:16px/1.6 Segoe UI,Arial,sans-serif}
+h1,h2{color:#14213d}.cell{background:white;border:1px solid #dce4ef;border-radius:10px;padding:18px;margin:16px 0}
+pre{overflow:auto;background:#f0f3f8;padding:14px;border-radius:7px;font-size:13px}
+table{border-collapse:collapse;width:100%;background:white}th,td{padding:9px;border-bottom:1px solid #dce4ef;text-align:left}
+.chart-title{font-size:15px;font-weight:700;fill:#14213d}.axis-label{font-size:11px;fill:#60718b}.value-label{font-size:11px;fill:#14213d}.bar{fill:#3976f6}
+.line{fill:none;stroke:#e45d46;stroke-width:3}.dot{fill:#e45d46}.grid{stroke:#e7edf5;stroke-width:1}svg{width:100%;height:auto}
+</style></head><body><h1>The Last-Mile Logistics Auditor</h1>
+<p>Static HTML export of the reproducible analysis notebook. Source notebook: <code>delivery_performance_audit.ipynb</code>.</p>
+<div class="cell"><h2>Executive results</h2><p>Orders: 99,441; delivered with valid dates: 96,470; late: 7,826 (8.1%); super late: 4,211. On-time review average: 4.30/5; super-late: 1.78/5. Delay/review Pearson correlation: -0.267.
+</p>
+<p>Orders with no review: 1,106. Delivered orders missing valid timestamps: 8; non-delivered orders excluded: 2,963.</p></div>
+<div class="cell"><h2>Notebook code</h2><pre><code>from logistics_audit import DATA_DIR, build_master_orders, read_csv, summarize
+
+master = build_master_orders(
+    read_csv(&#x27;olist_orders_dataset.csv&#x27;),
+    read_csv(&#x27;olist_customers_dataset.csv&#x27;),
+    read_csv(&#x27;olist_order_reviews_dataset.csv&#x27;),
+    read_csv(&#x27;olist_order_items_dataset.csv&#x27;),
+    read_csv(&#x27;olist_products_dataset.csv&#x27;),
+    read_csv(&#x27;product_category_name_translation.csv&#x27;),
+)
+metrics = summarize(master)
+print(f&quot;Loaded {metrics[&#x27;total_orders&#x27;]:,} unique orders from {DATA_DIR}&quot;)
+print(f&quot;Analyzed {metrics[&#x27;delivered_with_dates&#x27;]:,} delivered orders with valid date pairs&quot;)
+</code></pre><pre><code>print(
+    f&quot;Orders: {metrics[&#x27;total_orders&#x27;]:,}; delivered with valid dates: &quot;
+    f&quot;{metrics[&#x27;delivered_with_dates&#x27;]:,}; late: {metrics[&#x27;late_orders&#x27;]:,} &quot;
+    f&quot;({metrics[&#x27;late_pct&#x27;]:.1f}%); super late: {metrics[&#x27;super_late_orders&#x27;]:,}.&quot;
+)
+print(&#x27;Sentiment by delivery status:&#x27;, metrics[&#x27;sentiment&#x27;])
+print(&#x27;Delay/review correlation:&#x27;, metrics[&#x27;review_delay_correlation&#x27;])
+</code></pre><pre><code>for state in sorted(metrics[&#x27;states&#x27;], key=lambda row: row[&#x27;late_pct&#x27;], reverse=True):
+    if state[&#x27;orders&#x27;] &gt;= 100:
+        print(f&quot;{state[&#x27;name&#x27;]}: {state[&#x27;late_pct&#x27;]:.1f}% late, &quot;
+              f&quot;{state[&#x27;late_orders&#x27;]:,}/{state[&#x27;orders&#x27;]:,} orders&quot;)
+</code></pre></div>
+<div class="cell"><h2>Late rate by state (100+ deliveries)</h2><svg role="img" aria-label="State late delivery rates" viewBox="0 0 720 424" xmlns="http://www.w3.org/2000/svg"><text x="0" y="20" class="chart-title">State late delivery rates</text><text x="0" y="54" class="axis-label">AL</text><rect x="180" y="41" width="460.0" height="18" rx="4" class="bar"/><text x="648.0" y="54" class="value-label">23.9% (n=397)</text><text x="0" y="85" class="axis-label">MA</text><rect x="180" y="72" width="378.0" height="18" rx="4" class="bar"/><text x="566.0" y="85" class="value-label">19.7% (n=717)</text><text x="0" y="116" class="axis-label">PI</text><rect x="180" y="103" width="306.9" height="18" rx="4" class="bar"/><text x="494.9" y="116" class="value-label">16.0% (n=476)</text><text x="0" y="147" class="axis-label">CE</text><rect x="180" y="134" width="294.6" height="18" rx="4" class="bar"/><text x="482.6" y="147" class="value-label">15.3% (n=1,279)</text><text x="0" y="178" class="axis-label">SE</text><rect x="180" y="165" width="292.7" height="18" rx="4" class="bar"/><text x="480.7" y="178" class="value-label">15.2% (n=335)</text><text x="0" y="209" class="axis-label">BA</text><rect x="180" y="196" width="269.8" height="18" rx="4" class="bar"/><text x="457.8" y="209" class="value-label">14.0% (n=3,256)</text><text x="0" y="240" class="axis-label">RJ</text><rect x="180" y="227" width="259.0" height="18" rx="4" class="bar"/><text x="447.0" y="240" class="value-label">13.5% (n=12,350)</text><text x="0" y="271" class="axis-label">TO</text><rect x="180" y="258" width="245.6" height="18" rx="4" class="bar"/><text x="433.6" y="271" class="value-label">12.8% (n=274)</text><text x="0" y="302" class="axis-label">PA</text><rect x="180" y="289" width="237.7" height="18" rx="4" class="bar"/><text x="425.7" y="302" class="value-label">12.4% (n=946)</text><text x="0" y="333" class="axis-label">ES</text><rect x="180" y="320" width="235.1" height="18" rx="4" class="bar"/><text x="423.1" y="333" class="value-label">12.2% (n=1,995)</text><text x="0" y="364" class="axis-label">MS</text><rect x="180" y="351" width="222.1" height="18" rx="4" class="bar"/><text x="410.1" y="364" class="value-label">11.6% (n=701)</text><text x="0" y="395" class="axis-label">PB</text><rect x="180" y="382" width="211.9" height="18" rx="4" class="bar"/><text x="399.9" y="395" class="value-label">11.0% (n=517)</text></svg><table><thead><tr><th>State</th><th>Delivered</th><th>Late</th><th>Late rate</th></tr></thead><tbody><tr><td>AL</td><td>397</td><td>95</td><td>23.9%</td></tr><tr><td>MA</td><td>717</td><td>141</td><td>19.7%</td></tr><tr><td>PI</td><td>476</td><td>76</td><td>16.0%</td></tr><tr><td>CE</td><td>1,279</td><td>196</td><td>15.3%</td></tr><tr><td>SE</td><td>335</td><td>51</td><td>15.2%</td></tr><tr><td>BA</td><td>3,256</td><td>457</td><td>14.0%</td></tr><tr><td>RJ</td><td>12,350</td><td>1,664</td><td>13.5%</td></tr><tr><td>TO</td><td>274</td><td>35</td><td>12.8%</td></tr><tr><td>PA</td><td>946</td><td>117</td><td>12.4%</td></tr><tr><td>ES</td><td>1,995</td><td>244</td><td>12.2%</td></tr><tr><td>MS</td><td>701</td><td>81</td><td>11.6%</td></tr><tr><td>PB</td><td>517</td><td>57</td><td>11.0%</td></tr></tbody></table></div>
+<div class="cell"><h2>Delivery status and review sentiment</h2><svg role="img" aria-label="Average review score by delivery status" viewBox="0 0 720 145" xmlns="http://www.w3.org/2000/svg"><text x="0" y="20" class="chart-title">Average review score by delivery status</text><text x="0" y="54" class="axis-label">On Time</text><rect x="180" y="41" width="460.0" height="18" rx="4" class="bar"/><text x="648.0" y="54" class="value-label">4.3/5 (n=87,751)</text><text x="0" y="85" class="axis-label">Late</text><rect x="180" y="72" width="370.9" height="18" rx="4" class="bar"/><text x="558.9" y="85" class="value-label">3.5/5 (n=3,544)</text><text x="0" y="116" class="axis-label">Super Late</text><rect x="180" y="103" width="191.0" height="18" rx="4" class="bar"/><text x="379.0" y="116" class="value-label">1.8/5 (n=4,069)</text></svg></div>
+<div class="cell"><h2>Conclusion</h2><p>Use the regional/state delivery-rate view together with order volume to prioritize action. The overall delay and review correlation is descriptive and does not establish causality. State is only a coarse geography proxy; route or warehouse locations would be needed to test remoteness directly.</p></div>
+</body></html>
