@@ -1,0 +1,28 @@
+customer_state,delivered_orders,late_orders,super_late_orders,avg_days_vs_estimate,late_rate_pct,priority
+AL,397,85,51,-8.7078,21.4106,"2. Process fix (high rate, low volume)"
+MA,717,125,74,-9.5718,17.4338,"1. Fix first (high rate, high volume)"
+SE,335,51,39,-10.0209,15.2239,"2. Process fix (high rate, low volume)"
+PI,476,66,35,-11.3067,13.8655,"2. Process fix (high rate, low volume)"
+CE,1279,176,131,-10.8045,13.7608,"1. Fix first (high rate, high volume)"
+RR,41,5,4,-17.2927,12.1951,"2. Process fix (high rate, low volume)"
+BA,3256,396,247,-10.7945,12.1622,"1. Fix first (high rate, high volume)"
+RJ,12350,1495,1063,-11.7612,12.1053,"1. Fix first (high rate, high volume)"
+PA,946,106,78,-14.0666,11.2051,"1. Fix first (high rate, high volume)"
+ES,1995,214,123,-10.4962,10.7268,"1. Fix first (high rate, high volume)"
+PB,517,54,33,-13.2611,10.4449,"2. Process fix (high rate, low volume)"
+TO,274,27,15,-12.1314,9.854,"2. Process fix (high rate, low volume)"
+MS,701,68,38,-11.0528,9.7004,"2. Process fix (high rate, low volume)"
+PE,1593,153,105,-13.2938,9.6045,"1. Fix first (high rate, high volume)"
+RN,474,44,30,-13.6498,9.2827,"2. Process fix (high rate, low volume)"
+SC,3546,291,152,-11.5034,8.2064,"1. Fix first (high rate, high volume)"
+GO,1957,128,72,-12.1855,6.5406,"3. Scale watch (low rate, high volume)"
+RS,5344,325,210,-13.9104,6.0816,"3. Scale watch (low rate, high volume)"
+MT,886,53,35,-14.3634,5.9819,4. Monitor
+DF,2080,118,51,-12.0481,5.6731,"3. Scale watch (low rate, high volume)"
+MG,11354,519,254,-13.243,4.5711,"3. Scale watch (low rate, high volume)"
+SP,40494,1820,820,-11.0755,4.4945,"3. Scale watch (low rate, high volume)"
+PR,4923,199,96,-13.3142,4.0423,"3. Scale watch (low rate, high volume)"
+AC,80,3,2,-20.725,3.75,4. Monitor
+AP,67,2,1,-19.6866,2.9851,4. Monitor
+RO,243,7,3,-20.1029,2.8807,4. Monitor
+AM,145,4,2,-19.5655,2.7586,4. Monitor

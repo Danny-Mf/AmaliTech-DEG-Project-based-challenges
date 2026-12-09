@@ -1,0 +1,6 @@
+region,delivered_orders,late_orders,super_late_orders,avg_days_vs_estimate,late_rate_pct
+Northeast,9044,1150,745,-11.3366,12.7156
+North,1796,154,105,-15.6119,8.5746
+Central-West,5624,367,196,-12.3366,6.5256
+Southeast,66193,4048,2260,-11.5578,6.1155
+South,13813,815,458,-13.08,5.9002

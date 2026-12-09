@@ -1,0 +1,4 @@
+delivery_status,orders,avg_review_score,pct_1_2_star
+On Time,89505,4.2818,9.4721
+Late,2758,2.9683,41.7331
+Super Late,3738,1.7297,78.3842
