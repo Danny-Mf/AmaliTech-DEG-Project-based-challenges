@@ -80,6 +80,16 @@ class LogisticsAuditTests(unittest.TestCase):
         self.assertEqual(rows["missing"]["delivery_status"], "Missing Delivery Dates")
         self.assertEqual(rows["cancelled"]["delivery_status"], "Not Delivered")
 
+    def test_same_day_delivery_after_midnight_estimate_is_on_time(self):
+        order = {
+            "order_id": "same-day", "customer_id": "c1", "order_status": "delivered",
+            "order_delivered_customer_date": "2018-01-01 15:30:00",
+            "order_estimated_delivery_date": "2018-01-01 00:00:00",
+        }
+        row = build_master_orders([order], self.customers, [], [], [], [])[0]
+        self.assertEqual(row["Days_Difference"], 0)
+        self.assertEqual(row["delivery_status"], "On Time")
+
     def test_summary_excludes_missing_dates_and_non_deliveries(self):
         result = summarize(self.make_master())
         self.assertEqual(result["delivered_with_dates"], 3)
