@@ -1,0 +1,10 @@
+# Raw Olist dataset (download from Kaggle; never commit)
+datasset/
+dataset/
+olist_*.csv
+product_category_name_translation.csv
+*.zip
+
+# Python / notebook artefacts
+__pycache__/
+.ipynb_checkpoints/
